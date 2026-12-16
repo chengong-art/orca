@@ -91,15 +91,19 @@ async function readRelease<T>(url: string, read: (response: Response) => Promise
   try {
     return await attempt()
   } catch (error) {
-    const cause = error instanceof Error ? error.cause : undefined
-    const code = cause && typeof cause === 'object' && 'code' in cause ? cause.code : undefined
+    const socketReset = [error, error instanceof Error ? error.cause : undefined].some(
+      (value) =>
+        value !== null &&
+        typeof value === 'object' &&
+        'code' in value &&
+        (value.code === 'ECONNRESET' || value.code === 'UND_ERR_SOCKET')
+    )
     if (
       signal.aborted ||
       !(error instanceof Error) ||
       error instanceof SyntaxError ||
       !(
-        code === 'ECONNRESET' ||
-        code === 'UND_ERR_SOCKET' ||
+        socketReset ||
         /\b(?:ECONNRESET|ERR_CONNECTION_RESET|ERR_NETWORK_CHANGED|ERR_INCOMPLETE_CHUNKED_ENCODING)\b/.test(
           error.message
         )
